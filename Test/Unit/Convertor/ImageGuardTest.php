@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace Yireo\Avif\Test\Unit\Convertor;
 
 use Magento\Framework\App\Filesystem\DirectoryList;
+use Magento\Framework\Exception\FileSystemException;
+use Magento\Framework\Phrase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Yireo\Avif\Convertor\ImageGuard;
@@ -34,6 +36,9 @@ class ImageGuardTest extends TestCase
             'no extension' => ['/var/www/pub/media/a', false],
             'outside allowed folders' => ['/var/www/app/etc/a.png', false],
             'other pub folder' => ['/var/www/pub/errors/a.png', false],
+            'webp' => ['/var/www/pub/media/a.webp', false],
+            'svg' => ['/var/www/pub/media/a.svg', false],
+            'avif' => ['/var/www/pub/media/a.avif', false],
             'parent traversal' => ['/var/www/pub/media/../../var/import/a.png', false],
             'current folder segment' => ['/var/www/pub/media/./a.png', false],
             'folder with same prefix' => ['/var/www/pub/media-private/a.png', false],
@@ -56,6 +61,9 @@ class ImageGuardTest extends TestCase
         return [
             'media avif' => ['/var/www/pub/media/catalog/product/a.avif', true],
             'cache directory' => ['/var/www/pub/nextgen/catalog/a.avif', true],
+            'avif uppercase' => ['/var/www/pub/media/a.AVIF', true],
+            'avif in middle' => ['/var/www/pub/media/a.avif.php', false],
+            'relative path' => ['pub/media/a.avif', false],
             'not avif' => ['/var/www/pub/media/a.php', false],
             'outside allowed folders' => ['/var/www/pub/errors/a.avif', false],
             'parent traversal' => ['/var/www/pub/media/nextgenimages/../../../var/a.avif', false],
@@ -111,7 +119,35 @@ class ImageGuardTest extends TestCase
         ];
     }
 
-    private function getImageGuard(): ImageGuard
+    public function testUnknownDirectoryIsSkipped(): void
+    {
+        $directoryList = $this->createMock(DirectoryList::class);
+        $directoryList->method('getRoot')->willReturn('/var/www');
+        $directoryList->method('getPath')->willReturnCallback(
+            function (string $code): string {
+                if ($code === DirectoryList::TMP) {
+                    throw new FileSystemException(new Phrase('Unknown directory'));
+                }
+
+                return $code === DirectoryList::MEDIA ? '/srv/media' : '/var/www/pub/static';
+            }
+        );
+
+        $imageGuard = new ImageGuard($directoryList, $this->createMock(NextGenImagesConfig::class));
+
+        $this->assertTrue($imageGuard->isSupportedSource('/srv/media/a.png'));
+        $this->assertFalse($imageGuard->isSupportedSource('/var/www/var/tmp/a.png'));
+    }
+
+    public function testEmptyCacheDirectoryDoesNotAllowTheRootFolder(): void
+    {
+        $imageGuard = $this->getImageGuard('');
+
+        $this->assertFalse($imageGuard->isAllowedTarget('/etc/a.avif'));
+        $this->assertTrue($imageGuard->isAllowedTarget('/var/www/pub/media/a.avif'));
+    }
+
+    private function getImageGuard(string $cacheDirectoryPath = '/var/www/pub/nextgen/'): ImageGuard
     {
         $directoryList = $this->createMock(DirectoryList::class);
         $directoryList->method('getRoot')->willReturn('/var/www');
@@ -122,7 +158,7 @@ class ImageGuardTest extends TestCase
         ]);
 
         $nextGenImagesConfig = $this->createMock(NextGenImagesConfig::class);
-        $nextGenImagesConfig->method('getCacheDirectoryPath')->willReturn('/var/www/pub/nextgen/');
+        $nextGenImagesConfig->method('getCacheDirectoryPath')->willReturn($cacheDirectoryPath);
 
         return new ImageGuard($directoryList, $nextGenImagesConfig);
     }

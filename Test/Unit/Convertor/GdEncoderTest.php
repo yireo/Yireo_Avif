@@ -50,6 +50,37 @@ class GdEncoderTest extends TestCase
         (new GdEncoder())->encode($sourcePath, $this->tmpDir . '/broken.avif', 60, 6);
     }
 
+    public function testEncodeFailsForGifImage(): void
+    {
+        $this->skipWithoutAvifSupport();
+        $sourcePath = $this->tmpDir . '/animation.gif';
+        imagegif(imagecreatetruecolor(4, 4), $sourcePath);
+
+        $this->expectException(ConvertorException::class);
+        $this->expectExceptionMessage('Unable to read image "animation.gif" with GD');
+        (new GdEncoder())->encode($sourcePath, $this->tmpDir . '/animation.avif', 60, 6);
+    }
+
+    public function testEncodeFailsForReadOnlyTargetFolder(): void
+    {
+        $this->skipWithoutAvifSupport();
+        $targetFolder = $this->tmpDir . '/read-only';
+        mkdir($targetFolder, 0555);
+        if (is_writable($targetFolder)) {
+            rmdir($targetFolder);
+            $this->markTestSkipped('The current user can write to read-only folders');
+        }
+
+        try {
+            (new GdEncoder())->encode($this->getImagePath('goku.jpg'), $targetFolder . '/goku.avif', 60, 10);
+            $this->fail('Expected a ConvertorException');
+        } catch (ConvertorException $exception) {
+            $this->assertSame('Unable to write AVIF image "goku.avif"', $exception->getMessage());
+        } finally {
+            rmdir($targetFolder);
+        }
+    }
+
     public function testEncodeRejectsImagesWithTooManyPixels(): void
     {
         $this->skipWithoutAvifSupport();

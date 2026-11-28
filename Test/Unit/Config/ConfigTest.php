@@ -28,6 +28,33 @@ class ConfigTest extends TestCase
         $this->assertTrue($this->getConfig($scopeConfig, $store)->enabled());
     }
 
+    #[DataProvider('getSettings')]
+    public function testSettingIsReadFromCurrentStore(string $method, string $path, string $value, mixed $expected): void
+    {
+        $store = $this->createMock(StoreInterface::class);
+        $store->method('getId')->willReturn(2);
+        $scopeConfig = $this->createMock(ScopeConfigInterface::class);
+        $scopeConfig->expects($this->once())
+            ->method('getValue')
+            ->with($path, ScopeInterface::SCOPE_STORE, 2)
+            ->willReturn($value);
+
+        $this->assertSame($expected, $this->getConfig($scopeConfig, $store)->$method());
+    }
+
+    /**
+     * @return array<string, array{string, string, string, mixed}>
+     */
+    public static function getSettings(): array
+    {
+        return [
+            'enabled' => ['enabled', 'yireo_avif/settings/enabled', '0', false],
+            'test page' => ['allowTestPage', 'yireo_avif/test/enabled', '1', true],
+            'quality level' => ['getQualityLevel', 'yireo_avif/settings/quality_level', '85', 85],
+            'speed' => ['getSpeed', 'yireo_avif/settings/speed', '2', 2],
+        ];
+    }
+
     public function testEnabledIsFalseWithoutStore(): void
     {
         $storeManager = $this->createMock(StoreManagerInterface::class);

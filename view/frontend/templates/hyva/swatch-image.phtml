@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+
+/** @version 0.9.9 */
+
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
+
+/** @var SecureHtmlRenderer $secureRenderer */
+
+$script = <<<'SCRIPT'
+    (function () {
+        const updateAvifSource = function (image, avifUrl) {
+            const picture = image.closest('picture');
+            if (!picture) {
+                return;
+            }
+
+            let avifSource = picture.querySelector(':scope > source[type="image/avif"]');
+            if (!avifUrl) {
+                if (avifSource) {
+                    avifSource.remove();
+                }
+
+                return;
+            }
+
+            if (!avifSource) {
+                avifSource = document.createElement('source');
+                avifSource.type = 'image/avif';
+                picture.prepend(avifSource);
+            }
+
+            avifSource.srcset = avifUrl;
+        };
+
+        window.addEventListener('alpine:init', () => {
+            const initProductItemImage = window.initProductItemImage;
+            if (typeof initProductItemImage !== 'function' || initProductItemImage.yireoAvif) {
+                return;
+            }
+
+            const initProductItemImageWithAvif = function (...componentArgs) {
+                const component = initProductItemImage(...componentArgs);
+                const updateImage = component.updateImage;
+                component.updateImage = function (...methodArgs) {
+                    updateImage.call(this, ...methodArgs);
+                    const image = this.$event && this.$event.detail;
+                    if (image && image.medium) {
+                        updateAvifSource(this.$el, image.medium_avif);
+                    }
+                };
+
+                return component;
+            };
+
+            initProductItemImageWithAvif.yireoAvif = true;
+            window.initProductItemImage = initProductItemImageWithAvif;
+            Alpine.data('initProductItemImage', initProductItemImageWithAvif);
+        }, {once: true});
+    })();
+SCRIPT;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false) ?>

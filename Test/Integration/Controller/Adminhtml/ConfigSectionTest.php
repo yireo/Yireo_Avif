@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Yireo\Avif\Test\Integration\Controller\Adminhtml;
 
+use Laminas\Http\Header\HeaderInterface;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\Response\Http as HttpResponse;
 use Magento\TestFramework\TestCase\AbstractBackendController;
@@ -28,7 +29,7 @@ class ConfigSectionTest extends AbstractBackendController
         $response = $this->getResponse();
         $this->assertInstanceOf(HttpResponse::class, $response);
         $location = $response->getHeader('Location');
-        $this->assertNotFalse($location, 'Redirect location');
+        $this->assertInstanceOf(HeaderInterface::class, $location, 'Redirect location');
         $this->assertStringNotContainsString('section/yireo_avif', $location->getFieldValue());
     }
 

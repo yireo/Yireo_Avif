@@ -85,7 +85,9 @@ class SwatchImageDataTest extends TestCase
             (string)$serializer->serialize(['images' => ['42' => [['img' => $this->imageUrl]]]])
         );
 
-        $images = $serializer->unserialize($jsonConfig)['images']['42'][0];
+        $config = $serializer->unserialize($jsonConfig);
+        $this->assertIsArray($config);
+        $images = $config['images']['42'][0];
         $this->assertSame(str_replace('.jpg', '.avif', $this->imageUrl), $images['img_avif'] ?? null);
     }
 

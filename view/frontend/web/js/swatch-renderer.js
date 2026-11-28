@@ -17,13 +17,20 @@ define([
                     return;
                 }
 
-                const avifSources = context.find('picture source[type="image/avif"]');
-                if (image.img_avif) {
-                    avifSources.attr('srcset', image.img_avif);
+                const pictures = context.find('picture');
+                if (!image.img_avif) {
+                    pictures.children('source[type="image/avif"]').remove();
                     return;
                 }
 
-                avifSources.remove();
+                pictures.each(function () {
+                    let avifSource = $(this).children('source[type="image/avif"]');
+                    if (avifSource.length === 0) {
+                        avifSource = $('<source type="image/avif">').prependTo(this);
+                    }
+
+                    avifSource.attr('srcset', image.img_avif);
+                });
             }
         });
 

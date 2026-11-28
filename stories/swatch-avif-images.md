@@ -1,5 +1,5 @@
 %title: Update AVIF sources when switching swatches
-%status: pending
+%status: complete
 ---
 
 **As a** visitor,  
@@ -10,12 +10,18 @@
 
 ### when-swatch-with-avif-image-is-selected
 
-**Given** a product listing with a configurable product using Luma swatches  
+**Given** a product listing with a configurable product using Luma or Hyvä swatches  
 **When** I select a swatch whose image has an AVIF version  
 **Then** the AVIF source of the product image points to the AVIF version of the swatch image.
 
 ### when-swatch-without-avif-image-is-selected
 
-**Given** a product listing with a configurable product using Luma swatches  
+**Given** a product listing with a configurable product using Luma or Hyvä swatches  
 **When** I select a swatch whose image has no AVIF version  
 **Then** the AVIF source is removed, so that the swatch image itself is shown.
+
+### when-swatch-with-avif-image-is-selected-after-one-without
+
+**Given** a swatch without AVIF version was selected, so that the AVIF source was removed  
+**When** I select a swatch whose image has an AVIF version  
+**Then** the AVIF source is added again and points to the AVIF version of the swatch image.

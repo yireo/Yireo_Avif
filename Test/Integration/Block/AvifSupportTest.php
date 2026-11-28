@@ -18,12 +18,16 @@ class AvifSupportTest extends TestCase
     {
         $html = $this->render(new FakeGdEncoder(true));
         $this->assertStringContainsString('Yes, PHP GD supports AVIF', $html);
+        $this->assertStringNotContainsString('<strong>', $html);
     }
 
     public function testIfMissingGdSupportIsReported(): void
     {
         $html = $this->render(new FakeGdEncoder(false));
-        $this->assertStringContainsString('No, PHP GD does not support AVIF', $html);
+        $this->assertMatchesRegularExpression(
+            '#<strong>No, PHP GD does not support AVIF\. Compile GD with libavif to convert images\.</strong>#',
+            $html
+        );
     }
 
     private function render(FakeGdEncoder $gdEncoder): string

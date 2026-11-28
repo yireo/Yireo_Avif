@@ -93,4 +93,35 @@ class TestImagesTest extends AbstractController
         $this->assertStringNotContainsString('image/avif', $body);
         $this->assertStringNotContainsString('.avif', $body);
     }
+
+    /**
+     * @magentoConfigFixture current_store yireo_nextgenimages/settings/convert_images 0
+     */
+    public function testIfNoAvifSourceIsAddedWhenImageCreationIsNotAllowed(): void
+    {
+        $gdEncoder = new FakeGdEncoder();
+        $this->_objectManager->addSharedInstance($gdEncoder, GdEncoder::class);
+        $this->dispatch('avif/test/images');
+
+        $body = $this->getResponseBody();
+        $this->assertStringContainsString('/Yireo_Avif/images/test/flowers.jpg', $body);
+        $this->assertStringNotContainsString('image/avif', $body);
+        $this->assertSame([], $gdEncoder->calls);
+    }
+
+    public function testIfExistingAvifImageIsReused(): void
+    {
+        $avifPath = $this->staticImageFolder . '/flowers.avif';
+        file_put_contents($avifPath, 'existing');
+        touch($avifPath, time() + 10);
+        $gdEncoder = new FakeGdEncoder();
+        $this->_objectManager->addSharedInstance($gdEncoder, GdEncoder::class);
+        $this->dispatch('avif/test/images');
+
+        $this->assertStringContainsString('/Yireo_Avif/images/test/flowers.avif"', $this->getResponseBody());
+        $this->assertSame('existing', file_get_contents($avifPath));
+        foreach ($gdEncoder->calls as $call) {
+            $this->assertNotSame($avifPath, $call[1]);
+        }
+    }
 }

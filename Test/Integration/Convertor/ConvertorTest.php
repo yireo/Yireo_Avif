@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Yireo\Avif\Test\Integration\Convertor;
 
 use Magento\Framework\App\Filesystem\DirectoryList;
+use Magento\Framework\Exception\AlreadyExistsException;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Lock\LockManagerInterface;
 use Magento\TestFramework\Helper\Bootstrap;
@@ -291,6 +292,76 @@ class ConvertorTest extends TestCase
 
         $convertor->convertImage($this->getImage('flowers.jpg'));
         $this->assertFileExists($avifPath);
+    }
+
+    public function testIfFormatIsAvif(): void
+    {
+        $this->assertSame('avif', $this->getConvertor()->getFormat());
+    }
+
+    public function testIfImageIsConvertedWhenLockIsAlreadyHeldByThisProcess(): void
+    {
+        $gdEncoder = $this->useGdEncoder(new FakeGdEncoder());
+        $lockManager = $this->createMock(LockManagerInterface::class);
+        $lockManager->method('lock')->willThrowException(new AlreadyExistsException());
+        $lockManager->expects($this->never())->method('unlock');
+        $convertor = $this->objectManager->create(Convertor::class, ['lockManager' => $lockManager]);
+
+        $convertor->convertImage($this->getImage('flowers.jpg'));
+
+        $this->assertCount(1, $gdEncoder->calls);
+    }
+
+    public function testIfLockIsReleasedWhenEncodingFails(): void
+    {
+        $this->useGdEncoder(new FakeGdEncoder(false));
+        $lockManager = $this->createMock(LockManagerInterface::class);
+        $lockManager->method('lock')->willReturn(true);
+        $lockManager->expects($this->once())->method('unlock');
+        $convertor = $this->objectManager->create(Convertor::class, ['lockManager' => $lockManager]);
+
+        $this->expectExceptionObject(new ConvertorException('PHP GD does not support AVIF'));
+        $convertor->convertImage($this->getImage('flowers.jpg'));
+    }
+
+    /**
+     * @magentoConfigFixture current_store yireo_nextgenimages/settings/convert_images 0
+     */
+    public function testIfExistingAvifImageIsUsedWhenImageCreationIsNotAllowed(): void
+    {
+        $gdEncoder = $this->useGdEncoder(new FakeGdEncoder());
+        $avifPath = $this->imageFolder . '/flowers.avif';
+        file_put_contents($avifPath, 'existing');
+        touch($avifPath, time() + 10);
+
+        $avifImage = $this->getConvertor()->convertImage($this->getImage('flowers.jpg'));
+
+        $this->assertSame($avifPath, $avifImage->getPath());
+        $this->assertSame([], $gdEncoder->calls);
+    }
+
+    public function testIfSrcSetEntryWithTooManyPartsIsRejected(): void
+    {
+        $this->useGdEncoder(new FakeGdEncoder());
+        $flowersUrl = $this->getImage('flowers.jpg')->getUrl();
+        $image = new Image($this->imageFolder . '/flowers.jpg', $flowersUrl, $flowersUrl . ' 1x 2x');
+
+        $this->expectExceptionObject(new ConvertorException('Invalid srcset descriptor'));
+        $this->getConvertor()->convertImage($image);
+    }
+
+    public function testIfAvifUrlWithUnsafeCharactersIsRejected(): void
+    {
+        $gdEncoder = $this->useGdEncoder(new FakeGdEncoder());
+        $path = $this->imageFolder . '/my flowers.jpg';
+        copy($this->imageFolder . '/flowers.jpg', $path);
+
+        $this->expectExceptionObject(new ConvertorException('Invalid AVIF URL'));
+        try {
+            $this->getConvertor()->convertImage(new Image($path, '/media/yireo_avif_test/my%20flowers.jpg'));
+        } finally {
+            $this->assertSame([], $gdEncoder->calls);
+        }
     }
 
     public function testIfRealGdEncoderCreatesAvifImages(): void

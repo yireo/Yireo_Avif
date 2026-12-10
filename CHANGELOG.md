@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.10] - 10 December 2026
+### Fixed
+- Show the AVIF image of the selected swatch in Hyvä product listings, instead of the AVIF image of the previous swatch
+- Restore the AVIF source when switching from a swatch without an AVIF image to one with an AVIF image
+
 ## [0.9.9] - 25 November 2026
 ### Fixed
 - Prevent path traversal and srcset injection: only JPEG/PNG files inside pub/media, pub/static or var/tmp are converted and srcset descriptors and URLs are validated

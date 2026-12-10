@@ -126,7 +126,7 @@ export async function expectBrowserToPickAvif(page: Page) {
         await expect.poll(
             () => image.evaluate((element: HTMLImageElement) => element.complete ? element.currentSrc : ''),
             {message: `Browser picks the AVIF image for "${imageName}"`}
-        ).toMatch(new RegExp(`/${imageName}\\.avif$`));
+        ).toMatch(new RegExp(`/${imageName}(\\.(jpe?g|png))?\\.avif$`));
     }
 }
 

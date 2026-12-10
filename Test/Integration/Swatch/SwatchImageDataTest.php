@@ -14,8 +14,10 @@ use PHPUnit\Framework\TestCase;
 use Yireo\Avif\Convertor\Convertor;
 use Yireo\Avif\Test\Integration\Stub\FakeGdEncoder;
 use Yireo\NextGenImages\Convertor\ConvertorListing;
+use Yireo\NextGenImages\Image\Image;
 use Yireo\NextGenImages\Image\ImageCollector;
 use Yireo\NextGenImages\Image\ImageFactory;
+use Yireo\NextGenImages\Image\TargetImageFactory;
 use Yireo\NextGenImages\Plugin\AddImagesToConfigurableJsonConfig;
 use Yireo\NextGenImages\Plugin\CorrectImagesInAjaxResponse;
 
@@ -52,8 +54,8 @@ class SwatchImageDataTest extends TestCase
 
     protected function tearDown(): void
     {
+        @unlink($this->getAvifImage()->getPath());
         @unlink($this->imagePathOfUrl);
-        @unlink(str_replace('.jpg', '.avif', $this->imagePathOfUrl));
         @rmdir(dirname($this->imagePathOfUrl));
     }
 
@@ -69,7 +71,7 @@ class SwatchImageDataTest extends TestCase
             ['medium' => $this->imageUrl]
         );
 
-        $this->assertSame(str_replace('.jpg', '.avif', $this->imageUrl), $data['medium_avif'] ?? null);
+        $this->assertSame($this->getAvifImage()->getUrl(), $data['medium_avif'] ?? null);
     }
 
     public function testIfConfigurableJsonConfigContainsAvifImage(): void
@@ -88,7 +90,14 @@ class SwatchImageDataTest extends TestCase
         $config = $serializer->unserialize($jsonConfig);
         $this->assertIsArray($config);
         $images = $config['images']['42'][0];
-        $this->assertSame(str_replace('.jpg', '.avif', $this->imageUrl), $images['img_avif'] ?? null);
+        $this->assertSame($this->getAvifImage()->getUrl(), $images['img_avif'] ?? null);
+    }
+
+    private function getAvifImage(): Image
+    {
+        $image = $this->objectManager->get(ImageFactory::class)->createFromPath($this->imagePathOfUrl);
+
+        return $this->objectManager->get(TargetImageFactory::class)->create($image, 'avif');
     }
 
     private function getImageCollector(): ImageCollector

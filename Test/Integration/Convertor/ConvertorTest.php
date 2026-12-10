@@ -16,6 +16,7 @@ use Yireo\Avif\Test\Integration\Stub\FakeGdEncoder;
 use Yireo\NextGenImages\Exception\ConvertorException;
 use Yireo\NextGenImages\Image\Image;
 use Yireo\NextGenImages\Image\ImageFactory;
+use Yireo\NextGenImages\Image\TargetImageFactory;
 
 /**
  * @magentoAppArea frontend
@@ -58,7 +59,7 @@ class ConvertorTest extends TestCase
         foreach (['flowers.jpg', 'goku.jpg', 'transparent-dragon.png'] as $imageName) {
             $avifImage = $this->getConvertor()->convertImage($this->getImage($imageName));
 
-            $expectedPath = $this->imageFolder . '/' . pathinfo($imageName, PATHINFO_FILENAME) . '.avif';
+            $expectedPath = $this->getAvifPath($imageName);
             $this->assertSame($expectedPath, $avifImage->getPath());
             $this->assertFileExists($avifImage->getPath());
             $this->assertStringEndsWith('/yireo_avif_test/' . basename($expectedPath), $avifImage->getUrl());
@@ -73,7 +74,7 @@ class ConvertorTest extends TestCase
     public function testIfUpToDateAvifImageIsNotConvertedAgain(): void
     {
         $gdEncoder = $this->useGdEncoder(new FakeGdEncoder());
-        $avifPath = $this->imageFolder . '/flowers.avif';
+        $avifPath = $this->getAvifPath('flowers.jpg');
         file_put_contents($avifPath, 'existing');
         touch($avifPath, time() + 10);
 
@@ -87,7 +88,7 @@ class ConvertorTest extends TestCase
     public function testIfOutdatedAvifImageIsConvertedAgain(): void
     {
         $gdEncoder = $this->useGdEncoder(new FakeGdEncoder());
-        $avifPath = $this->imageFolder . '/flowers.avif';
+        $avifPath = $this->getAvifPath('flowers.jpg');
         file_put_contents($avifPath, 'outdated');
         touch($avifPath, time() - 200);
 
@@ -231,9 +232,9 @@ class ConvertorTest extends TestCase
     {
         $this->useGdEncoder(new FakeGdEncoder(true, false));
 
-        $this->expectExceptionObject(
-            new ConvertorException('AVIF path "flowers.avif" does not exist after conversion')
-        );
+        $this->expectExceptionObject(new ConvertorException(
+            'AVIF path "' . basename($this->getAvifPath('flowers.jpg')) . '" does not exist after conversion'
+        ));
         $this->getConvertor()->convertImage($this->getImage('flowers.jpg'));
     }
 
@@ -252,14 +253,14 @@ class ConvertorTest extends TestCase
         try {
             $avifImage = $this->getConvertor()->convertImage($image);
 
-            $expectedSrcSet = str_replace('.jpg', '.avif', $flowersUrl . ' 1x, ' . $gokuUrl . ' 2x');
+            $expectedSrcSet = $this->getAvifUrl($flowersUrl) . ' 1x, ' . $this->getAvifUrl($gokuUrl) . ' 2x';
             $this->assertSame($expectedSrcSet, $avifImage->getSrcSet());
-            $this->assertFileExists(str_replace('.jpg', '.avif', $srcSetPaths[1]));
+            $this->assertFileExists($this->getTargetImage($srcSetPaths[1])->getPath());
             $this->assertCount(3, $gdEncoder->calls);
         } finally {
             foreach ($srcSetPaths as $srcSetPath) {
+                @unlink($this->getTargetImage($srcSetPath)->getPath());
                 @unlink($srcSetPath);
-                @unlink(str_replace('.jpg', '.avif', $srcSetPath));
             }
         }
     }
@@ -272,7 +273,9 @@ class ConvertorTest extends TestCase
         $lockManager->expects($this->never())->method('unlock');
         $convertor = $this->objectManager->create(Convertor::class, ['lockManager' => $lockManager]);
 
-        $this->expectExceptionObject(new ConvertorException('AVIF image "flowers.avif" is being converted'));
+        $this->expectExceptionObject(new ConvertorException(
+            'AVIF image "' . basename($this->getAvifPath('flowers.jpg')) . '" is being converted'
+        ));
         try {
             $convertor->convertImage($this->getImage('flowers.jpg'));
         } finally {
@@ -283,7 +286,7 @@ class ConvertorTest extends TestCase
     public function testIfLockIsReleasedAfterConversion(): void
     {
         $this->useGdEncoder(new FakeGdEncoder());
-        $avifPath = $this->imageFolder . '/flowers.avif';
+        $avifPath = $this->getAvifPath('flowers.jpg');
         $lockName = 'yireo_avif_' . substr(hash('sha256', $avifPath), 0, 40);
         $lockManager = $this->createMock(LockManagerInterface::class);
         $lockManager->expects($this->once())->method('lock')->with($lockName, 0)->willReturn(true);
@@ -330,7 +333,7 @@ class ConvertorTest extends TestCase
     public function testIfExistingAvifImageIsUsedWhenImageCreationIsNotAllowed(): void
     {
         $gdEncoder = $this->useGdEncoder(new FakeGdEncoder());
-        $avifPath = $this->imageFolder . '/flowers.avif';
+        $avifPath = $this->getAvifPath('flowers.jpg');
         file_put_contents($avifPath, 'existing');
         touch($avifPath, time() + 10);
 
@@ -410,5 +413,24 @@ class ConvertorTest extends TestCase
     private function getImage(string $imageName): Image
     {
         return $this->objectManager->get(ImageFactory::class)->createFromPath($this->imageFolder . '/' . $imageName);
+    }
+
+    private function getAvifPath(string $imageName): string
+    {
+        return $this->getTargetImage($this->imageFolder . '/' . $imageName)->getPath();
+    }
+
+    private function getAvifUrl(string $url): string
+    {
+        $path = $this->objectManager->get(ImageFactory::class)->createFromUrl($url)->getPath();
+
+        return $this->getTargetImage($path)->getUrl();
+    }
+
+    private function getTargetImage(string $path): Image
+    {
+        $image = $this->objectManager->get(ImageFactory::class)->createFromPath($path);
+
+        return $this->objectManager->get(TargetImageFactory::class)->create($image, 'avif');
     }
 }

@@ -8,3 +8,8 @@ phpstan.neon
 node_modules/
 .gitlab-ci-local/
 MEMORY.md
+auth.json
+.env
+.env.*
+!.env.example
+!.env.*.example

@@ -20,13 +20,15 @@ This module adds AVIF support to Magento 2, as a convertor for [Yireo NextGenIma
 - PNG transparency is kept;
 - Configurable quality level and encoding speed, per store view;
 - The admin shows whether PHP GD supports AVIF;
-- Luma swatches in product listings update the AVIF source.
+- AVIF images are only used when they are smaller than the original image (configurable);
+- AVIF images in the product gallery, the configurable options and the minicart, for Luma and Hyvä, when the browser supports AVIF;
+- Luma and Hyvä swatches in product listings (on every page) update the AVIF source.
 
 ## Requirements
+- Yireo NextGenImages 0.6.2 or higher;
 - PHP GD compiled with AVIF support (libavif). Check this via `php -r 'var_dump(function_exists("imageavif"));'` or in the admin under **Stores > Configuration > Yireo > Yireo AVIF**. Without it, the module does nothing: the original images are shown as before.
 
 ## Known limitations
-- The Luma product gallery (Fotorama) and Hyvä are not supported yet;
 - AVIF encoding is slow. Images are converted when a page is first rendered, so the first request to a page with many new images is slow.
 
 ## See also:

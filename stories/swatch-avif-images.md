@@ -25,3 +25,9 @@
 **Given** a swatch without AVIF version was selected, so that the AVIF source was removed  
 **When** I select a swatch whose image has an AVIF version  
 **Then** the AVIF source is added again and points to the AVIF version of the swatch image.
+
+### when-swatch-is-selected-on-any-hyva-page
+
+**Given** a product listing on any Hyvä page, like search results or a product widget  
+**When** I select a swatch  
+**Then** the AVIF source follows the selected swatch, as on category pages.

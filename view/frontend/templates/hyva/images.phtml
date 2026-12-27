@@ -1,0 +1,125 @@
+<?php
+declare(strict_types=1);
+
+/** @version 0.9.10 */
+
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
+
+/** @var SecureHtmlRenderer $secureRenderer */
+
+$script = <<<'SCRIPT'
+    (function () {
+        const storageKey = 'yireo_avif_supported';
+        const avifImage = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADybWV0YQAAAAAAAAAoaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAABGgAAAB0AAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAxQ29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAAAIAAAACAAAAEHBpeGkAAAAAAwgICAAAAAxhdjFDgQAMAAAAABNjb2xybmNseAACAAIAAYAAAAAXaXBtYQAAAAAAAAABAAEEAQKDBAAAACVtZGF0EgAKCBgANogQEAwgMg8f8D///8WfhwB8+ErK42A=';
+        const imageTypes = ['full', 'img', 'thumb'];
+        const pending = [];
+        let supported = null;
+
+        try {
+            const stored = window.localStorage.getItem(storageKey);
+            if (stored !== null) {
+                supported = stored === '1';
+            }
+        } catch (error) {
+        }
+
+        const finish = function (result) {
+            supported = result;
+            try {
+                window.localStorage.setItem(storageKey, result ? '1' : '0');
+            } catch (error) {
+            }
+
+            if (result) {
+                pending.splice(0).forEach(function (callback) {
+                    callback();
+                });
+            }
+        };
+
+        const image = new Image();
+        image.onload = function () {
+            finish(image.width > 0 && image.height > 0);
+        };
+        image.onerror = function () {
+            finish(false);
+        };
+        image.src = avifImage;
+
+        const whenSupported = function (callback) {
+            if (supported === true) {
+                callback();
+            } else if (supported === null) {
+                pending.push(callback);
+            }
+        };
+
+        const replaceImage = function (imageData) {
+            if (!imageData || typeof imageData !== 'object') {
+                return imageData;
+            }
+
+            imageTypes.forEach(function (imageType) {
+                if (imageData[imageType + '_avif']) {
+                    imageData[imageType] = imageData[imageType + '_avif'];
+                    Reflect.deleteProperty(imageData, imageType + '_avif');
+                    Reflect.deleteProperty(imageData, imageType + '_webp');
+                }
+            });
+
+            return imageData;
+        };
+
+        window.yireoAvif = {
+            isSupported: function () {
+                return supported === true;
+            },
+            whenSupported: whenSupported,
+            replaceImage: replaceImage
+        };
+
+        document.addEventListener('gallery-init', function ({detail: galleryData}) {
+            if (!galleryData) {
+                return;
+            }
+
+            whenSupported(function () {
+                ['images', 'initialImages', 'initImages'].forEach(function (key) {
+                    if (Array.isArray(galleryData[key])) {
+                        galleryData[key].forEach(replaceImage);
+                    }
+                });
+            });
+        });
+
+        document.addEventListener('configurable-options-init', function ({detail: optionConfig}) {
+            if (!optionConfig || !optionConfig.images) {
+                return;
+            }
+
+            whenSupported(function () {
+                Object.values(optionConfig.images).forEach(function (images) {
+                    Object.values(images).forEach(replaceImage);
+                });
+            });
+        });
+
+        window.addEventListener('private-content-loaded', function (event) {
+            const cart = event.detail && event.detail.data && event.detail.data.cart;
+            if (!cart || !Array.isArray(cart.items)) {
+                return;
+            }
+
+            whenSupported(function () {
+                cart.items.forEach(function (item) {
+                    if (item && item.product_image && item.product_image.src_avif) {
+                        item.product_image.src = item.product_image.src_avif;
+                        Reflect.deleteProperty(item.product_image, 'src_webp');
+                    }
+                });
+            });
+        });
+    })();
+SCRIPT;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false) ?>

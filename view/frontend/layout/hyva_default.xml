@@ -3,6 +3,7 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
         <referenceContainer name="before.body.end">
+            <block name="yireo_avif.hyva.images" template="Yireo_Avif::hyva/images.phtml"/>
             <block name="yireo_avif.hyva.swatch-image" template="Yireo_Avif::hyva/swatch-image.phtml"/>
         </referenceContainer>
     </body>

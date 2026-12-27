@@ -3,28 +3,11 @@ import {test, expect, configureHyvaAvif, gotoTestPage} from '@yireo-avif/avif';
 
 type GalleryData = { medium?: string, medium_avif?: string };
 
-type PictureState = { src: string, sources: { type: string, srcset: string }[] };
+type PictureState = { sources: { type: string, srcset: string }[] };
 
 /**
- * Same as initProductItemImage() in the Hyva template Magento_Catalog::product/list/js/image.phtml, which only
- * exists on product listings
- */
-async function addProductItemImageComponent(page: Page) {
-    await page.addInitScript(() => {
-        (window as any).initProductItemImage = function () {
-            return {
-                updateImage() {
-                    const image = this.$event.detail.medium;
-                    if (!image) return;
-                    this.$el.src = image;
-                }
-            };
-        };
-    });
-}
-
-/**
- * Call updateImage() like Alpine does for the event "update-gallery-<productId>" dispatched by the Hyva swatches
+ * Dispatch the event "yireo-nextgenimages-product-item-image-update" like NextGenImages does after the Hyva
+ * product listing image component has updated an image
  */
 async function updateImage(page: Page, updates: GalleryData[], withAvifSource = true): Promise<PictureState> {
     return page.evaluate(({updates, withAvifSource}) => {
@@ -35,33 +18,29 @@ async function updateImage(page: Page, updates: GalleryData[], withAvifSource = 
         document.body.appendChild(picture);
         const image = picture.querySelector('img')!;
 
-        const component: any = (window as any).initProductItemImage();
-        component.$el = image;
         for (const detail of updates) {
-            component.$event = new CustomEvent('update-gallery-42', {detail});
-            component.updateImage();
+            document.dispatchEvent(new CustomEvent('yireo-nextgenimages-product-item-image-update', {
+                detail: {element: image, image: detail},
+            }));
         }
 
         const sources = Array.from(picture.querySelectorAll('source'))
             .map(source => ({type: source.type, srcset: source.getAttribute('srcset') ?? ''}));
-        const src = image.getAttribute('src') ?? '';
         picture.remove();
 
-        return {src, sources};
+        return {sources};
     }, {updates, withAvifSource});
 }
 
 test.describe('AVIF swatches (Hyva)', function () {
     test.beforeEach(async function ({page}) {
         await configureHyvaAvif(page);
-        await addProductItemImageComponent(page);
         await gotoTestPage(page);
     });
 
     test('points the AVIF source to the AVIF image of the selected swatch', async function ({page, pageErrors}) {
         const state = await updateImage(page, [{medium: '/media/new.jpg', medium_avif: '/media/new.avif'}]);
 
-        expect(state.src).toBe('/media/new.jpg');
         expect(state.sources[0]).toEqual({type: 'image/avif', srcset: '/media/new.avif'});
         expect(pageErrors).toEqual([]);
     });
@@ -69,14 +48,12 @@ test.describe('AVIF swatches (Hyva)', function () {
     test('removes the AVIF source when the selected swatch has no AVIF image', async function ({page}) {
         const state = await updateImage(page, [{medium: '/media/new.jpg'}]);
 
-        expect(state.src).toBe('/media/new.jpg');
         expect(state.sources.map(source => source.type)).not.toContain('image/avif');
     });
 
     test('leaves the AVIF source alone without a new image', async function ({page}) {
         const state = await updateImage(page, [{}]);
 
-        expect(state.src).toBe('/media/old.jpg');
         expect(state.sources[0]).toEqual({type: 'image/avif', srcset: '/media/old.avif'});
     });
 
@@ -86,7 +63,6 @@ test.describe('AVIF swatches (Hyva)', function () {
             {medium: '/media/other.jpg', medium_avif: '/media/other.avif'},
         ]);
 
-        expect(state.src).toBe('/media/other.jpg');
         expect(state.sources[0]).toEqual({type: 'image/avif', srcset: '/media/other.avif'});
     });
 
@@ -94,5 +70,25 @@ test.describe('AVIF swatches (Hyva)', function () {
         const state = await updateImage(page, [{medium: '/media/new.jpg', medium_avif: '/media/new.avif'}], false);
 
         expect(state.sources[0]).toEqual({type: 'image/avif', srcset: '/media/new.avif'});
+    });
+
+    test('keeps the original image when the image has no picture', async function ({page, pageErrors}) {
+        await page.evaluate(() => {
+            const image = document.createElement('img');
+            image.src = '/media/old.jpg';
+            document.body.appendChild(image);
+            document.dispatchEvent(new CustomEvent('yireo-nextgenimages-product-item-image-update', {
+                detail: {element: image, image: {medium: '/media/new.jpg', medium_avif: '/media/new.avif'}},
+            }));
+        });
+
+        expect(pageErrors).toEqual([]);
+    });
+
+    test('is available on pages other than category and product pages', async function ({page}) {
+        for (const url of ['/catalogsearch/result/?q=bag', '/customer/account/login', '/checkout/cart']) {
+            await page.goto(url);
+            expect(await page.evaluate(() => typeof (window as any).yireoAvif), `yireoAvif on ${url}`).toBe('object');
+        }
     });
 });

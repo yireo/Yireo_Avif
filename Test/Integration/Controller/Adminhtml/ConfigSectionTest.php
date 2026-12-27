@@ -43,5 +43,6 @@ class ConfigSectionTest extends AbstractBackendController
         $this->assertStringContainsString('AVIF support in PHP GD', $body);
         $this->assertStringContainsString('Module version', $body);
         $this->assertStringContainsString('groups[settings][fields][quality_level][value]', $body);
+        $this->assertStringContainsString('groups[settings][fields][only_if_smaller][value]', $body);
     }
 }

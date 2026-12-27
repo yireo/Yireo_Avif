@@ -64,3 +64,22 @@
 **When** a visitor opens a page with images  
 **Then** the original images are shown without AVIF sources  
 **And** no broken AVIF URLs are rendered.
+
+### when-avif-image-is-not-smaller
+
+**Given** the setting **Only use AVIF when smaller** is set to **Yes**  
+**When** the AVIF version of an image is not smaller than the original image  
+**Then** no AVIF source is added for that image, so that the original image is served  
+**And** the AVIF file is not encoded again on later requests.
+
+### when-size-check-is-disabled
+
+**Given** the setting **Only use AVIF when smaller** is set to **No**  
+**When** the AVIF version of an image is not smaller than the original image  
+**Then** the AVIF source is added anyway.
+
+### when-jpeg-and-png-share-a-basename
+
+**Given** a JPEG and a PNG image with the same basename, like `photo.jpg` and `photo.png`  
+**When** both images are converted  
+**Then** every image gets its own AVIF file, like `photo.jpg.avif` and `photo.png.avif`.

@@ -16,6 +16,7 @@ class ConfigTest extends TestCase
         $this->assertTrue($config->enabled());
         $this->assertSame(60, $config->getQualityLevel());
         $this->assertSame(6, $config->getSpeed());
+        $this->assertTrue($config->onlyIfSmaller());
     }
 
     /**

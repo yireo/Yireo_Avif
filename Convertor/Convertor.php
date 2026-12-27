@@ -80,6 +80,8 @@ class Convertor implements ConvertorInterface
         }
 
         if (!$this->imageFile->needsConversion($sourceImagePath, $targetImagePath)) {
+            $this->assertSmallerThanSource($sourceImagePath, $targetImagePath);
+
             return;
         }
 
@@ -108,6 +110,32 @@ class Convertor implements ConvertorInterface
                 'AVIF path "' . basename($targetImagePath) . '" does not exist after conversion'
             );
         }
+
+        $this->assertSmallerThanSource($sourceImagePath, $targetImagePath);
+    }
+
+    private function assertSmallerThanSource(string $sourceImagePath, string $targetImagePath): void
+    {
+        if (!$this->config->onlyIfSmaller()) {
+            return;
+        }
+
+        $sourceSize = $this->getFileSize($sourceImagePath);
+        $targetSize = $this->getFileSize($targetImagePath);
+        if ($sourceSize === null || $targetSize === null || $targetSize < $sourceSize) {
+            return;
+        }
+
+        throw new ConvertorException(
+            'AVIF image "' . basename($targetImagePath) . '" is not smaller than the original image'
+        );
+    }
+
+    private function getFileSize(string $path): ?int
+    {
+        $size = is_file($path) ? filesize($path) : false;
+
+        return $size === false ? null : $size;
     }
 
     private function acquireLock(string $lockName, string $targetImagePath): bool

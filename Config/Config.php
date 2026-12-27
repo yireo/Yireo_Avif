@@ -24,6 +24,11 @@ class Config implements ArgumentInterface
         return (bool)$this->getValue('yireo_avif/settings/enabled');
     }
 
+    public function onlyIfSmaller(): bool
+    {
+        return (bool)$this->getValue('yireo_avif/settings/only_if_smaller');
+    }
+
     public function allowImageCreation(): bool
     {
         return $this->nextGenImagesConfig->allowImageCreation();

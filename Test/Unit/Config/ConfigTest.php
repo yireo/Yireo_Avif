@@ -50,6 +50,8 @@ class ConfigTest extends TestCase
         return [
             'enabled' => ['enabled', 'yireo_avif/settings/enabled', '0', false],
             'test page' => ['allowTestPage', 'yireo_avif/test/enabled', '1', true],
+            'only if smaller' => ['onlyIfSmaller', 'yireo_avif/settings/only_if_smaller', '1', true],
+            'not only if smaller' => ['onlyIfSmaller', 'yireo_avif/settings/only_if_smaller', '0', false],
             'quality level' => ['getQualityLevel', 'yireo_avif/settings/quality_level', '85', 85],
             'speed' => ['getSpeed', 'yireo_avif/settings/speed', '2', 2],
         ];

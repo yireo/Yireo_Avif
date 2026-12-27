@@ -32,11 +32,19 @@
                         <field id="*/*/enabled">1</field>
                     </depends>
                 </field>
-                <field id="avif_support" translate="label" type="note" sortOrder="4" showInDefault="1" showInWebsite="1" showInStore="1">
+                <field id="only_if_smaller" translate="label comment" type="select" sortOrder="4" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Only use AVIF when smaller</label>
+                    <comment>When enabled, an AVIF image that is not smaller than its original image is not used, so the original image is served instead.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <depends>
+                        <field id="*/*/enabled">1</field>
+                    </depends>
+                </field>
+                <field id="avif_support" translate="label" type="note" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>AVIF support in PHP GD</label>
                     <frontend_model>Yireo\Avif\Block\Adminhtml\System\Config\AvifSupport</frontend_model>
                 </field>
-                <field id="module_version" translate="label" type="note" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1">
+                <field id="module_version" translate="label" type="note" sortOrder="6" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Module version</label>
                     <frontend_model>Yireo\Avif\VirtualType\Block\Adminhtml\System\Config\ModuleVersion</frontend_model>
                 </field>

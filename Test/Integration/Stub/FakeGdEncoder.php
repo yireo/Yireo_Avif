@@ -15,7 +15,8 @@ class FakeGdEncoder extends GdEncoder
 
     public function __construct(
         private readonly bool $supported = true,
-        private readonly bool $writeTarget = true
+        private readonly bool $writeTarget = true,
+        private readonly float $sizeFactor = 0.5
     ) {
     }
 
@@ -32,7 +33,8 @@ class FakeGdEncoder extends GdEncoder
 
         $this->calls[] = [$sourcePath, $targetPath, $quality, $speed];
         if ($this->writeTarget) {
-            copy($sourcePath, $targetPath);
+            $source = (string)file_get_contents($sourcePath);
+            file_put_contents($targetPath, substr($source, 0, (int)floor(strlen($source) * $this->sizeFactor)));
         }
     }
 }

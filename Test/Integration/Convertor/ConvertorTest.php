@@ -367,6 +367,75 @@ class ConvertorTest extends TestCase
         }
     }
 
+    public function testIfAvifImageThatIsNotSmallerIsRejected(): void
+    {
+        $gdEncoder = $this->useGdEncoder(new FakeGdEncoder(true, true, 1.5));
+
+        $this->expectExceptionObject(
+            new ConvertorException('AVIF image "flowers.jpg.avif" is not smaller than the original image')
+        );
+        try {
+            $this->getConvertor()->convertImage($this->getImage('flowers.jpg'));
+        } finally {
+            $this->assertCount(1, $gdEncoder->calls);
+            $this->assertFileExists($this->getAvifPath('flowers.jpg'));
+        }
+    }
+
+    public function testIfLargerAvifImageIsNotEncodedAgain(): void
+    {
+        $gdEncoder = $this->useGdEncoder(new FakeGdEncoder(true, true, 1.5));
+        $convertor = $this->getConvertor();
+
+        for ($i = 0; $i < 2; $i++) {
+            try {
+                $convertor->convertImage($this->getImage('flowers.jpg'));
+                $this->fail('A larger AVIF image should be rejected');
+            } catch (ConvertorException) {
+                $this->assertCount(1, $gdEncoder->calls);
+            }
+        }
+    }
+
+    public function testIfLargerSrcSetCandidateIsRejected(): void
+    {
+        $this->useGdEncoder(new FakeGdEncoder(true, true, 1.5));
+        $flowersUrl = $this->getImage('flowers.jpg')->getUrl();
+        $image = new Image($this->imageFolder . '/goku.jpg', '/media/yireo_avif_test/goku.jpg', $flowersUrl . ' 1x');
+
+        $this->expectException(ConvertorException::class);
+        $this->getConvertor()->convertImage($image);
+    }
+
+    /**
+     * @magentoConfigFixture current_store yireo_avif/settings/only_if_smaller 0
+     */
+    public function testIfLargerAvifImageIsUsedWhenSizeCheckIsDisabled(): void
+    {
+        $this->useGdEncoder(new FakeGdEncoder(true, true, 1.5));
+
+        $avifImage = $this->getConvertor()->convertImage($this->getImage('flowers.jpg'));
+
+        $this->assertFileExists($avifImage->getPath());
+    }
+
+    /**
+     * @magentoConfigFixture current_store yireo_nextgenimages/settings/hash 0
+     */
+    public function testIfJpegAndPngWithSameBasenameGetDifferentAvifFiles(): void
+    {
+        $this->useGdEncoder(new FakeGdEncoder());
+        copy($this->imageFolder . '/flowers.jpg', $this->imageFolder . '/same.jpg');
+        copy($this->imageFolder . '/transparent-dragon.png', $this->imageFolder . '/same.png');
+
+        $jpegAvif = $this->getConvertor()->convertImage($this->getImage('same.jpg'));
+        $pngAvif = $this->getConvertor()->convertImage($this->getImage('same.png'));
+
+        $this->assertSame('same.jpg.avif', basename($jpegAvif->getPath()));
+        $this->assertSame('same.png.avif', basename($pngAvif->getPath()));
+        $this->assertNotSame(file_get_contents($jpegAvif->getPath()), file_get_contents($pngAvif->getPath()));
+    }
+
     public function testIfRealGdEncoderCreatesAvifImages(): void
     {
         if (!function_exists('imageavif')) {

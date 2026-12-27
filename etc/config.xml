@@ -6,6 +6,7 @@
                 <enabled>1</enabled>
                 <quality_level>60</quality_level>
                 <speed>6</speed>
+                <only_if_smaller>1</only_if_smaller>
             </settings>
         </yireo_avif>
     </default>

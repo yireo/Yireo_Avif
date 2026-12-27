@@ -158,3 +158,23 @@ export const test = baseTest.extend<{ pageErrors: string[] }>({
 });
 
 export {expect} from '@playwright/test';
+
+/**
+ * Make the browser report that it can not decode AVIF images, as old browsers do
+ */
+export async function disableAvifSupport(page: Page) {
+    await page.addInitScript(() => {
+        const OriginalImage = window.Image;
+        (window as any).Image = function () {
+            const image = new OriginalImage();
+            Object.defineProperty(image, 'src', {
+                get: () => '',
+                set: () => {
+                    setTimeout(() => image.onerror && (image.onerror as any)(new Event('error')), 0);
+                },
+            });
+
+            return image;
+        };
+    });
+}

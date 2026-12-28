@@ -72,6 +72,11 @@
             "description": ""
         },
         {
+            "path": "yireo_avif/settings/only_if_smaller",
+            "label": "Settings > Only use AVIF when smaller",
+            "description": ""
+        },
+        {
             "path": "yireo_avif/settings/avif_support",
             "label": "Settings > AVIF support in PHP GD",
             "description": ""
@@ -84,7 +89,7 @@
     ],
     "tests": {
         "unit": 30,
-        "integration": 47,
-        "functional": 19
+        "integration": 59,
+        "functional": 43
     }
 }

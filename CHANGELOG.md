@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 28 December 2026
+### Added
+- Show AVIF images in the Luma product gallery, minicart and configurable options of product pages, preferring AVIF over WebP when both modules are installed
+- Show AVIF images in the Hyvä product gallery and minicart
+- Update swatch images with AVIF on all Hyvä pages, not only where the product item component exists
+- New setting "Only use AVIF when smaller" (default: yes): AVIF images that are larger than the original are not served
+
+### Changed
+- **Breaking:** Require Yireo_NextGenImages ^0.6.2, so this module can be installed together with Yireo_Webp2. NextGenImages 0.5 is no longer supported
+- With the image hash disabled, AVIF files are now named like `photo.jpg.avif`, so a JPEG and a PNG with the same basename no longer overwrite each other
+
+### Fixed
+- Declare Magento_Swatches in the module sequence
+
 ## [0.9.10] - 10 December 2026
 ### Fixed
 - Show the AVIF image of the selected swatch in Hyvä product listings, instead of the AVIF image of the previous swatch

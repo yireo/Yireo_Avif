@@ -45,5 +45,15 @@
     },
     "suggest": {
         "magento/module-swatches": "Update AVIF sources when switching swatches in product listings"
+    },
+    "archive": {
+        "exclude": [
+            ".github",
+            ".gitlab-ci",
+            ".gitlab-ci.yml",
+            ".gitlab-ci-local-env",
+            "Test",
+            "MODULE.json"
+        ]
     }
 }
